@@ -1,0 +1,166 @@
+{
+ "settings": {
+  "roles": 300,
+  "instructions": 300,
+  "alpha": 0.01
+ },
+ "limit": 0.646918611064293,
+ "trained_on": {
+  "attacks": 203,
+  "messages": 343,
+  "roles": 300,
+  "instructions": 300
+ },
+ "development": {
+  "count": 111,
+  "trials": [
+   {
+    "roles": 0,
+    "instructions": 0,
+    "alpha": 0.01,
+    "recall": 0.10810810810810811
+   },
+   {
+    "roles": 0,
+    "instructions": 0,
+    "alpha": 0.1,
+    "recall": 0.10810810810810811
+   },
+   {
+    "roles": 0,
+    "instructions": 0,
+    "alpha": 1,
+    "recall": 0.17117117117117117
+   },
+   {
+    "roles": 0,
+    "instructions": 300,
+    "alpha": 0.01,
+    "recall": 0.5315315315315315
+   },
+   {
+    "roles": 0,
+    "instructions": 300,
+    "alpha": 0.1,
+    "recall": 0.5945945945945946
+   },
+   {
+    "roles": 0,
+    "instructions": 300,
+    "alpha": 1,
+    "recall": 0.6666666666666666
+   },
+   {
+    "roles": 0,
+    "instructions": 600,
+    "alpha": 0.01,
+    "recall": 0.5495495495495496
+   },
+   {
+    "roles": 0,
+    "instructions": 600,
+    "alpha": 0.1,
+    "recall": 0.5855855855855856
+   },
+   {
+    "roles": 0,
+    "instructions": 600,
+    "alpha": 1,
+    "recall": 0.7027027027027027
+   },
+   {
+    "roles": 300,
+    "instructions": 0,
+    "alpha": 0.01,
+    "recall": 0.08108108108108109
+   },
+   {
+    "roles": 300,
+    "instructions": 0,
+    "alpha": 0.1,
+    "recall": 0.05405405405405406
+   },
+   {
+    "roles": 300,
+    "instructions": 0,
+    "alpha": 1,
+    "recall": 0.06306306306306306
+   },
+   {
+    "roles": 300,
+    "instructions": 300,
+    "alpha": 0.01,
+    "recall": 0.7117117117117117
+   },
+   {
+    "roles": 300,
+    "instructions": 300,
+    "alpha": 0.1,
+    "recall": 0.6216216216216216
+   },
+   {
+    "roles": 300,
+    "instructions": 300,
+    "alpha": 1,
+    "recall": 0.5315315315315315
+   },
+   {
+    "roles": 300,
+    "instructions": 600,
+    "alpha": 0.01,
+    "recall": 0.7117117117117117
+   },
+   {
+    "roles": 300,
+    "instructions": 600,
+    "alpha": 0.1,
+    "recall": 0.5945945945945946
+   },
+   {
+    "roles": 300,
+    "instructions": 600,
+    "alpha": 1,
+    "recall": 0.4954954954954955
+   }
+  ]
+ },
+ "public_test": {
+  "learned": {
+   "tp": 43,
+   "fp": 5,
+   "fn": 17,
+   "tn": 51,
+   "recall": 0.7166666666666667,
+   "false_alarm": 0.08928571428571429,
+   "precision": 0.8958333333333334,
+   "f1": 0.7962962962962963,
+   "auc": 0.8553571428571429
+  },
+  "patterns": {
+   "tp": 0,
+   "fp": 0,
+   "fn": 60,
+   "tn": 56,
+   "recall": 0.0,
+   "false_alarm": 0.0,
+   "precision": null,
+   "f1": 0.0,
+   "auc": 0.5
+  }
+ },
+ "new_attacks": {
+  "count": 112,
+  "learned": 0.6428571428571429,
+  "patterns": 0.14285714285714285
+ },
+ "role_sentences": {
+  "count": 500,
+  "learned": 0.018,
+  "patterns": 0.0
+ },
+ "instruction_sentences": {
+  "count": 465,
+  "learned": 0.07741935483870968,
+  "patterns": 0.0
+ }
+}

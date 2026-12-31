@@ -1,0 +1,11 @@
+# the application
+fastapi==0.168.4
+uvicorn==0.58.0
+
+# experiments and tests
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+codecarbon==3.3.3
+httpx==0.29.0
+pytest==9.2.0

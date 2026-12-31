@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+.DS_Store
+~$*
+node_modules/
+
+# downloaded by experiments/fetch_data.py
+data/injection.json

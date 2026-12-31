@@ -1,0 +1,14 @@
+name: tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # The live tests need a local model and are skipped here
+      - run: pip install $(grep -E '^(fastapi|uvicorn|httpx|pytest)==' requirements.txt)
+      - run: python -m pytest
