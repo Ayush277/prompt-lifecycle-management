@@ -22,7 +22,8 @@ def run_tests(llm, model: str, prompt: str, tests: list[dict], needed: int | Non
     for case in tests:
         answer = llm.chat(model, prompt, case["input"], fresh)
         ok = normalise(answer["text"]) == normalise(case["expected"])
-        row = {"input": case["input"], "expected": case["expected"], "output": answer["text"].strip(), "passed": ok, "seconds": answer["seconds"]}
+        row = {"input": case["input"], "expected": case["expected"], "output": answer["text"].strip(), "passed": ok, "seconds": answer["seconds"],
+               **{k: answer[k] for k in ("tokens_in", "tokens_out", "writing") if k in answer}}
         result = {**result, "passed": result["passed"] + ok, "run": result["run"] + 1, "rows": [*result["rows"], row]}
         if on_result:
             on_result(result)

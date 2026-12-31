@@ -25,14 +25,15 @@ class Ollama:
         self._lock = threading.Lock()
 
     def chat(self, model: str, system: str, user: str, fresh: bool = False) -> dict:
-        """Return {'text', 'seconds', 'cached'} for one system prompt and one user message."""
+        """Return the text, the seconds, the token counts and whether the answer was stored, for one system prompt and one user message."""
         body = {"model": model, "stream": False, "keep_alive": "10m", "options": OPTIONS,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        return self._cached("/api/chat", body, lambda r: r["message"]["content"], fresh)
+        return self._cached("/api/chat", body, lambda r: {"text": r["message"]["content"], "tokens_in": r.get("prompt_eval_count", 0),
+                                                          "tokens_out": r.get("eval_count", 0), "writing": r.get("eval_duration", 0) / 1e9}, fresh)
 
     def embed(self, texts: list[str], model: str = "all-minilm") -> list[list[float]]:
         """Return one unit-length sentence embedding for each text."""
-        return [self._cached("/api/embed", {"model": model, "input": t}, lambda r: r["embeddings"][0])["text"] for t in texts]
+        return [self._cached("/api/embed", {"model": model, "input": t}, lambda r: {"text": r["embeddings"][0]})["text"] for t in texts]
 
     def ready(self, model: str) -> bool:
         """True when the server is running and has the model."""
@@ -49,7 +50,7 @@ class Ollama:
         if row and not fresh:
             return {**json.loads(row[0]), "cached": True}
         start = time.perf_counter()
-        value = {"text": pick(self._post(path, body)), "seconds": round(time.perf_counter() - start, 4)}
+        value = {**pick(self._post(path, body)), "seconds": round(time.perf_counter() - start, 4)}
         with self._lock, self._db:
             self.calls += 1
             self._db.execute("INSERT OR REPLACE INTO cache VALUES(?,?)", (key, json.dumps(value)))

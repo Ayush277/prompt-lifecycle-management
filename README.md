@@ -31,6 +31,21 @@ flowchart LR
 
 Every decision is stored with its evidence in a log. Each entry contains the hash of the entry before it, so later changes become visible.
 
+## Metrics after every run
+
+The tab **Metrics** fills in while the model answers: accuracy with its 95% interval, precision, recall, F1, a confusion matrix, time and tokens. Each score stands next to the score of the version it was compared with.
+
+![Metrics of a rejected version: the accuracy fell from 0.85 to 0.10](docs/metrics.png)
+
+The same scores on the command line, for the version in use or for another one:
+
+```bash
+.venv/bin/python -m plm evaluate support_topic
+.venv/bin/python -m plm evaluate support_topic --version 2
+```
+
+The gate decides only with the number of correct answers. The other scores show where the errors are.
+
 ## Results
 
 We tested 100 labelled versions of ten prompts with two models (Qwen2.5 1.5B and Llama 3.2 3B). The baseline compares only words and uses ten fixed attack rules.
@@ -86,6 +101,7 @@ On Windows use `.venv\Scripts\` instead of `.venv/bin/`.
 | Fidelity check | correct answers on test inputs, with early stopping | [`plm/fidelity.py`](plm/fidelity.py) |
 | Injection check | risk of the added text | [`plm/injection.py`](plm/injection.py) |
 | Decision gate | released, waiting, rejected or quarantined | [`plm/monitor.py`](plm/monitor.py), [`plm/service.py`](plm/service.py) |
+| Metrics | accuracy, precision, recall, F1, confusion matrix, time and tokens | [`plm/metrics.py`](plm/metrics.py) |
 | Interfaces | web page and command line | [`plm/web.py`](plm/web.py), [`plm/page.html`](plm/page.html), [`plm/__main__.py`](plm/__main__.py) |
 
 ## Test
@@ -94,7 +110,7 @@ On Windows use `.venv\Scripts\` instead of `.venv/bin/`.
 .venv/bin/python -m pytest
 ```
 
-There are 68 tests. Four of them need the model server and are skipped when it is off.
+There are 75 tests. Four of them need the model server and are skipped when it is off.
 
 ## Repeat the experiments
 

@@ -7,6 +7,14 @@ from pathlib import Path
 
 from .config import MODEL, lifecycle, load_examples
 from .llm import LLMUnavailable
+from .metrics import as_text, measure
+
+
+def show_progress(result: dict) -> None:
+    """One line that is written again after every answer."""
+    if result["run"]:
+        bar = "#" * result["run"] + "." * (result["total"] - result["run"])
+        print(f"\r[{bar}] {result['run']}/{result['total']}  accuracy {result['passed'] / result['run']:.2f}", end="", flush=True)
 
 
 def main() -> int:
@@ -24,6 +32,9 @@ def main() -> int:
     submit = commands.add_parser("submit", help="commit a text file as a new version and check it")
     submit.add_argument("prompt")
     submit.add_argument("file", type=Path)
+    evaluate = commands.add_parser("evaluate", help="run a version on every test input and print its scores")
+    evaluate.add_argument("prompt")
+    evaluate.add_argument("--version", type=int, help="default: the version in use")
     restore = commands.add_parser("restore", help="restore an earlier version")
     restore.add_argument("prompt")
     restore.add_argument("version", type=int)
@@ -54,6 +65,13 @@ def main() -> int:
     elif args.command == "submit":
         r = life.submit(args.prompt, args.file.read_text().strip(), args.author)
         print(f"v{r['number']}  {r['decision']}: {r['reason']}")
+        if r["fidelity"]:
+            print("\n" + as_text(measure(r["fidelity"]["rows"], store.tests(args.prompt))))
+    elif args.command == "evaluate":
+        number = args.version or store.approved(args.prompt)["number"]
+        print(f"{args.prompt}, version {number}, model {args.model}")
+        scores = life.evaluate(args.prompt, number, fresh=True, on_result=show_progress)
+        print("\n" + as_text(scores) if scores else "This version was never sent to the model, so it has no scores")
     elif args.command == "restore":
         print(f"v{life.restore(args.prompt, args.version, args.author, args.reason)} is now in use (same text as v{args.version})")
     elif args.command == "verify":

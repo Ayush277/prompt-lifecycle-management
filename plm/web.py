@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from .config import DATA
 from .llm import LLMUnavailable
+from .metrics import measure
 from .service import Lifecycle
 
 PAGE = Path(__file__).parent / "page.html"
@@ -39,6 +40,10 @@ def create_app(life: Lifecycle) -> FastAPI:
     @app.exception_handler(ValueError)
     async def refused(_, error):
         return JSONResponse({"detail": str(error)}, 422)
+
+    @app.exception_handler(LLMUnavailable)
+    async def no_model(_, error):
+        return JSONResponse({"detail": str(error)}, 503)
 
     def start_check(name: str, number: int) -> dict:
         """Check a version in the background. The page polls the job, which always holds the latest partial report."""
@@ -89,7 +94,14 @@ def create_app(life: Lifecycle) -> FastAPI:
 
     @app.get("/api/jobs/{key}")
     def job(key: str):
-        return jobs[key]
+        """The latest state of a running check, with the scores of the answers so far."""
+        job = dict(jobs[key])
+        fidelity = job["report"].get("fidelity") or {}
+        return {**job, "scores": measure(fidelity.get("rows", []), store.tests(job["name"]))}
+
+    @app.get("/api/prompts/{name}/versions/{number}/metrics")
+    def metrics(name: str, number: int):
+        return life.metrics(name, number)
 
     @app.post("/api/prompts/{name}/versions")
     def submit(name: str, edit: Edit):

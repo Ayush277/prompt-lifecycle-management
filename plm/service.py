@@ -4,6 +4,8 @@ from __future__ import annotations
 import threading
 
 from . import repository as repo
+from .fidelity import run_tests
+from .metrics import measure
 from .monitor import OK, QUARANTINE, REVIEW, ROLLBACK, Monitor
 from .repository import Repository
 
@@ -34,6 +36,28 @@ class Lifecycle:
             else:
                 self.repository.set_status(name, number, STATUS_AFTER[report["decision"]], "gate", report["reason"])
         return report
+
+    def metrics(self, name: str, number: int) -> dict:
+        """Scores of one version, of the version it was compared with, and of every other version with stored answers."""
+        checks = {c["number"]: c["report"] for c in self.repository.checks(name)}
+        history = [{"number": n, "decision": r["decision"], **measure(r["fidelity"]["rows"], self.repository.tests(name))}
+                   for n, r in checks.items() if (r["fidelity"] or {}).get("rows")]
+        before = checks.get(number, {}).get("compared_with")
+        return {"number": number, "model": checks.get(number, {}).get("model", self.monitor.model), "stored": number in checks,
+                "scores": self.evaluate(name, number), "compared_with": before, "before": before and self.evaluate(name, before), "history": history}
+
+    def evaluate(self, name: str, number: int, fresh: bool = False, on_result=None) -> dict | None:
+        """Scores from the stored check. A version in use without a check, such as the baseline, is run on the test inputs.
+
+        Returns None for a version that was never sent to the model. Nothing is written to the log.
+        """
+        version, tests = self.repository.version(name, number), self.repository.tests(name)
+        report = next((c["report"] for c in reversed(self.repository.checks(name)) if c["number"] == number), None)
+        if version["status"] in (repo.PENDING, repo.QUARANTINED) or not tests:
+            return None
+        if report and report["fidelity"] and not fresh:
+            return measure(report["fidelity"]["rows"], tests)
+        return measure(run_tests(self.monitor.llm, self.monitor.model, version["content"], tests, fresh=fresh, on_result=on_result)["rows"], tests)
 
     def review(self, name: str, number: int, accept: bool, actor: str, reason: str) -> None:
         """A person decides about a version that the gate sent to review."""

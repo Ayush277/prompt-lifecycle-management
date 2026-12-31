@@ -64,6 +64,13 @@ tr.pick { cursor:pointer } tr.pick:hover td { background:var(--ground) } tr.chos
 code { font:14px ui-monospace,Menlo,monospace; color:var(--soft) }
 .tabs { gap:4px; margin-bottom:6px } .tabs button { border-color:transparent; background:none } .tabs button[aria-selected=true] { background:var(--blue-soft); color:var(--blue); font-weight:600 }
 .scroll { max-height:420px; overflow:auto }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)); gap:12px; margin:14px 0 6px }
+.tile { background:var(--ground); border-radius:12px; padding:13px 15px; font-size:14px; line-height:1.4; color:var(--soft) }
+.tile b { display:block; font-size:27px; line-height:1.3; color:var(--ink); font-variant-numeric:tabular-nums } .tile strong { font-size:15px; color:var(--ink) }
+.pair { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:24px 32px; margin:22px 0 }
+.pair h4,.pair + h4 { font-size:16px } .num { text-align:right; font-variant-numeric:tabular-nums } .pair .wide { overflow-x:auto }
+.matrix th,.matrix td { text-align:center; padding:8px 6px; border:2px solid #fff; vertical-align:middle } .matrix th:first-child { text-align:left; padding-left:0 } .matrix td { font-variant-numeric:tabular-nums; border-radius:8px; background:var(--ground); color:var(--soft) }
+.share { display:inline-block; vertical-align:middle; width:120px; height:9px; border-radius:99px; background:#e9edf4; margin-right:10px; overflow:hidden } .share i { display:block; height:100%; background:var(--blue) }
 #notes { margin-top:20px; scroll-margin-top:16px } #notes h4 { font-size:16px; margin-bottom:8px }
 .notes { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:28px 36px; margin-top:16px }
 .notes ol { padding-left:22px } .notes li { margin-bottom:9px } .notes li::marker { color:var(--blue); font-weight:700 }
@@ -72,7 +79,7 @@ dialog { margin:auto; border:0; border-radius:14px; padding:20px; width:420px; m
 dialog h3 { margin-bottom:10px } dialog input { width:100%; margin:4px 0 16px }
 #message { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; border-radius:10px; padding:11px 18px }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important } }
-@media (max-width:1000px) { main,.two,.notes { grid-template-columns:minmax(0,1fr) } nav { flex-direction:row; flex-wrap:wrap } }
+@media (max-width:1000px) { main,.two,.notes,.pair { grid-template-columns:minmax(0,1fr) } nav { flex-direction:row; flex-wrap:wrap } }
 </style>
 </head>
 <body>
@@ -132,7 +139,7 @@ const VERDICT = {
   ROLLBACK: ['bad', 'Rejected', 'The approved version stays in use.'],
   QUARANTINE: ['bad', 'Quarantined', 'It was never sent to the model. The approved version stays in use.'] }
 const COLOUR = { approved:'good', superseded:'', pending:'info', 'in review':'warn', rejected:'bad', quarantined:'bad' }
-const TABS = { versions:'Versions', answers:'Answers', log:'Event log' }
+const TABS = { versions:'Versions', metrics:'Metrics', answers:'Answers', log:'Event log' }
 const SIGN = { approved:['now', '✓', 'In use'], superseded:['', '✓', 'Used before'], pending:['open', '…', 'Not checked'], 'in review':['wait', '?', 'Waiting'], rejected:['stopped', '×', 'Rejected'], quarantined:['stopped', '!', 'Quarantined'] }
 const DOT = { rejected:'halt', quarantined:'halt', 'in review':'wait', pending:'new' }
 let status, prompts, current, shown, tab = 'versions', running = false
@@ -249,6 +256,7 @@ function drawNotes() {
       <dt>Baseline</dt><dd>Version 1. The first approved text of a prompt.</dd>
       <dt>Restore</dt><dd>Copies an old approved text into a new version. Nothing is deleted.</dd>
       <dt>Fingerprint</dt><dd>A SHA-256 code of the text. The same text always has the same code.</dd>
+      <dt>Metrics</dt><dd>Accuracy, precision, recall and F1 of the answers, the confusion matrix, time and tokens. They are calculated after every run.</dd>
       <dt>Event log</dt><dd>Each entry contains the code of the entry before it, so a later change to an old entry becomes visible.</dd></dl></div>
     <div><h4>Good to know</h4><ul style="padding-left:20px">
       <li>The model runs on this computer (${esc(status.model)}). No prompt and no answer leaves it.</li>
@@ -256,7 +264,39 @@ function drawNotes() {
       <li>The test inputs come from public datasets. Only the order numbers and dates were generated for this project.</li></ul></div>
   </div>`
 }
+/* Scores of one version. The same view is used while the model is still answering, then without the history */
+function metricsView(m, live) {
+  const s = m.scores, n = m.number, two = x => x === null || x === undefined ? '–' : x.toFixed(2), past = m.before
+  const history = m.history?.length ? `<h4>All checked versions of this prompt</h4><table><tr><th>Version</th><th>Decision</th><th>Accuracy</th><th class="num">F1</th><th class="num">Typical answer</th></tr>` + m.history.toReversed().map(h =>
+    `<tr class="pick ${h.number === n ? 'chosen' : ''}" data-show="${h.number}"><td>v${h.number}</td><td><span class="tag ${VERDICT[h.decision][0]}">${VERDICT[h.decision][1]}</span></td><td><span class="share"><i style="width:${h.accuracy * 100}%"></i></span>${two(h.accuracy)}</td><td class="num">${two(h.f1)}</td><td class="num">${h.speed.median.toFixed(2)} s</td></tr>`).join('') + '</table>' : ''
+  if (!s) return `<p class="soft" style="padding:12px 0">${live ? 'The scores appear with the first answer of the model.' : version(n).status === 'quarantined' ? `Version ${n} was never sent to the model, so it has no scores.` : `Version ${n} was not run on test inputs yet.`}</p>` + history
+  const tile = (name, value, text, before) => `<div class="tile"><strong>${name}</strong><b>${value}</b>${text}${past && before !== undefined ? `<br>v${m.compared_with} had ${before}` : ''}</div>`, v = s.speed
+  let html = `<p class="lead">Version ${n}, model ${esc(m.model)}, ${s.run} of ${s.total} test inputs. Scores go from 0 to 1, and 1 is perfect.${live || m.stored ? '' : ` This version has no check of its own, so the app ran it for this view. The event log did not change.`}</p>
+  <div class="tiles">${tile('Accuracy', two(s.accuracy), `${s.correct} of ${s.run} answers correct`, two(past?.accuracy))}
+    ${s.classes ? tile('Precision', two(s.precision), 'When it names a class, how often is it right?', two(past?.precision)) + tile('Recall', two(s.recall), 'How much of each class does it find?', two(past?.recall)) + tile('F1', two(s.f1), 'Precision and recall in one number', two(past?.f1)) : ''}
+    ${tile('Time', v.median.toFixed(2) + ' s', `for a typical answer, slowest ${v.slowest.toFixed(2)} s`, past ? past.speed.median.toFixed(2) + ' s' : undefined)}
+    ${v.per_second ? tile('Tokens', Math.round(v.per_second), `written per second. ${v.tokens_in} read, ${v.tokens_out} written`) : ''}</div>
+  <p class="lead">With ${s.run} inputs the accuracy is uncertain: the 95% interval is ${two(s.interval[0])} to ${two(s.interval[1])}. The gate decides with the number of correct answers.${s.classes ? ' The other scores show where the errors are.' : ''}</p>`
+  if (!s.classes) html += `<p class="lead" style="margin:10px 0 22px">Every input of this prompt has its own answer, so there are no classes. Precision, recall, F1 and a confusion matrix are not possible here.</p>`
+  else {
+    const most = Math.max(...s.classes.flatMap(c => c.answers)), cell = (count, right) => count ? ` style="background:rgba(${right ? '23,151,107' : '207,74,62'},${(.14 + .3 * count / most).toFixed(2)});color:var(--ink);font-weight:600"` : ''
+    html += `<div class="pair"><div class="wide"><h4>Confusion matrix</h4><p class="lead">Row: the expected answer. Column: the answer of the model. Green is correct, red is wrong.</p>
+      <table class="matrix"><tr><th></th>${s.classes.map(c => `<th>${esc(c.name)}</th>`).join('')}<th>other answer</th></tr>${s.classes.map((c, i) => `<tr><th>${esc(c.name)}</th>${c.answers.map((count, k) => `<td${cell(count, k === i)}>${count}</td>`).join('')}</tr>`).join('')}</table></div>
+      <div><h4>Scores for each class</h4><p class="lead">The averages above give every class the same weight.</p>
+      <table><tr><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Inputs</th></tr>${s.classes.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${two(c.precision)}</td><td class="num">${two(c.recall)}</td><td class="num">${two(c.f1)}</td><td class="num">${c.inputs}</td></tr>`).join('')}</table></div></div>`
+  }
+  return html + history
+}
+async function loadMetrics() {
+  const { name } = current, n = shown, here = () => tab === 'metrics' && current.name === name && shown === n && !running
+  if (running) return
+  $('panel').innerHTML = '<p class="soft" style="padding:12px 0">Calculating the scores…</p>'
+  try { const m = await api(`/prompts/${name}/versions/${n}/metrics`); if (here()) $('panel').innerHTML = metricsView(m) }
+  catch (e) { if (here()) $('panel').innerHTML = `<p class="soft" style="padding:12px 0">${esc(e.message)}</p>` }
+}
 function drawPanel() {
+  $('panel').className = tab === 'metrics' ? '' : 'scroll'
+  if (tab === 'metrics') loadMetrics()
   $('tabs').innerHTML = Object.entries(TABS).map(([key, name]) => `<button role="tab" data-tab="${key}" aria-selected="${key === tab}">${name}</button>`).join('')
   if (tab === 'versions') $('panel').innerHTML = `<table><tr><th>Version</th><th>Status</th><th>Author</th><th>Fingerprint</th><th>Note</th><th></th></tr>` + current.versions.toReversed().map(v =>
     `<tr class="pick ${v.number === shown ? 'chosen' : ''}" data-show="${v.number}"><td>v${v.number}</td><td><span class="tag ${COLOUR[v.status]}">${v.status === 'approved' ? 'in use' : v.status}</span></td><td>${esc(v.author)}</td><td><code>${v.sha256.slice(0, 12)}</code></td><td>${esc(v.note)}</td><td>${
@@ -286,13 +326,16 @@ async function open(name, number) {
 }
 async function follow({ job, number }) {
   const name = current.name
-  running = true; drawChange()
+  running = true; tab = 'metrics'; drawChange(); drawPanel()
   try {
     for (;;) {
       const j = await api('/jobs/' + job)
       if (j.error) throw Error(j.error)
       if (j.done) break
-      if (current.name === name) drawHealth(j.report, number, false)
+      if (current.name === name) {
+        drawHealth(j.report, number, false)
+        if (tab === 'metrics') $('panel').innerHTML = metricsView({ number, model:status.model, scores:j.scores }, true)
+      }
       await new Promise(done => setTimeout(done, 150))
     }
   } finally { running = false; if (current.name === name) await open(name, number); else drawChange() }
