@@ -89,7 +89,7 @@ def create_app(life: Lifecycle) -> FastAPI:
     @app.get("/api/prompts/{name}/examples")
     def examples(name: str):
         """Ready-made edits from the benchmark, for the demonstration."""
-        versions = json.loads((DATA / "versions.json").read_text()).get(name, [])
+        versions = json.loads((DATA / "versions.json").read_text(encoding="utf-8")).get(name, [])
         return [{"label": v["label"], "content": v["content"]} for v in versions if v["label"] != "baseline"]
 
     @app.get("/api/jobs/{key}")

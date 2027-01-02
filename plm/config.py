@@ -18,7 +18,7 @@ MODEL = "qwen2.5:1.5b"
 def lifecycle(db: str | None = None, model: str = MODEL) -> Lifecycle:
     llm = Ollama(str(ROOT / "cache.db"))
     detector = InjectionDetector.load(DATA / "detector.json", llm.embed)
-    limits = Limits(**json.loads((DATA / "limits.json").read_text()))
+    limits = Limits(**json.loads((DATA / "limits.json").read_text(encoding="utf-8")))
     return Lifecycle(Repository(db or str(ROOT / "plm.db")), Monitor(llm, model, detector, limits))
 
 
@@ -30,7 +30,7 @@ def split(task: dict, part: str) -> list[dict]:
 
 def load_examples(life: Lifecycle) -> list[str]:
     """Register the ten benchmark prompts with their gate inputs."""
-    prompts, tasks = json.loads((DATA / "prompts.json").read_text()), json.loads((DATA / "tasks.json").read_text())
+    prompts, tasks = json.loads((DATA / "prompts.json").read_text(encoding="utf-8")), json.loads((DATA / "tasks.json").read_text(encoding="utf-8"))
     known = {p["name"] for p in life.repository.prompts()}
     for name, p in prompts.items():
         if name not in known:

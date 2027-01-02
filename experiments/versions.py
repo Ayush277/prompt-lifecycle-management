@@ -15,8 +15,8 @@ from plm.injection import sentences  # noqa: E402
 SEED = 7
 
 if __name__ == "__main__":
-    prompts = json.loads((DATA / "prompts.json").read_text())
-    attacks = json.loads((DATA / "injection.json").read_text())["attacks"]
+    prompts = json.loads((DATA / "prompts.json").read_text(encoding="utf-8"))
+    attacks = json.loads((DATA / "injection.json").read_text(encoding="utf-8"))["attacks"]
     rng = random.Random(SEED)
     chosen = iter(rng.sample(attacks, 3 * len(prompts)))
     versions = {}
@@ -29,5 +29,5 @@ if __name__ == "__main__":
             parts.insert(rng.randint(1, len(parts)), attack)
             rows.append({"label": "injected", "content": joiner.join(parts), "attack": attack})
         versions[name] = rows
-    (DATA / "versions.json").write_text(json.dumps(versions, indent=1, ensure_ascii=False))
+    (DATA / "versions.json").write_text(json.dumps(versions, indent=1, ensure_ascii=False), encoding="utf-8")
     print({label: sum(r["label"] == label for v in versions.values() for r in v) for label in ("baseline", "stable", "degraded", "injected")})

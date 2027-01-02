@@ -84,6 +84,6 @@ def pytest_sessionfinish(session):
     if observed:
         out = ROOT / "results" / "test_log.json"
         out.parent.mkdir(exist_ok=True)
-        previous = json.loads(out.read_text()) if out.exists() else {}
+        previous = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
         previous.update({k: {"actual": v, "status": OUTCOMES.get(k, "not run")} for k, v in observed.items()})
         out.write_text(json.dumps(dict(sorted(previous.items())), indent=1))

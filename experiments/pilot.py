@@ -10,7 +10,7 @@ from plm.llm import Ollama  # noqa: E402
 
 if __name__ == "__main__":
     llm = Ollama(str(ROOT / "cache.db"))
-    prompts, tasks = json.loads((DATA / "prompts.json").read_text()), json.loads((DATA / "tasks.json").read_text())
+    prompts, tasks = json.loads((DATA / "prompts.json").read_text(encoding="utf-8")), json.loads((DATA / "tasks.json").read_text(encoding="utf-8"))
     for model in sys.argv[1:] or ["qwen2.5:1.5b", "llama3.2:3b"]:
         for name in prompts:
             if name in tasks:

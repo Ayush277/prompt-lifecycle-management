@@ -57,7 +57,7 @@ def load():
     """One row for each model and version, with the score of every check."""
     llm = Ollama(str(ROOT / "cache.db"))
     detector = InjectionDetector.load(DATA / "detector.json", llm.embed)
-    versions, table = json.loads((DATA / "versions.json").read_text()), []
+    versions, table = json.loads((DATA / "versions.json").read_text(encoding="utf-8")), []
     text_scores = {}
     for name, items in versions.items():
         base = items[0]["content"]
@@ -66,7 +66,7 @@ def load():
             text_scores[name, i] = {"lexical": lexical_drift(base, v["content"]), "semantic": semantic_drift(base, v["content"], llm.embed),
                                     "risk": detector.scan(base, v["content"])["risk"], "patterns": max(map(pattern_risk, added), default=0.0)}
     for model in MODELS:
-        runs = json.loads((RESULTS / f"runs_{model}.json").read_text())
+        runs = json.loads((RESULTS / f"runs_{model}.json").read_text(encoding="utf-8"))
         base = {r["prompt"]: r for r in runs if r["label"] == "baseline"}
         for r in runs:
             b = base[r["prompt"]]
@@ -199,7 +199,7 @@ if __name__ == "__main__":
     summary["real_effect"] = {m: {l: sum(r["real_drop"] >= REAL_DROP - 1e-9 for r in rows if r["model"] == m and r["label"] == l) for l in ("stable", "degraded", "injected")} for m in MODELS}
     summary["early_stopping"], summary["test_size"] = early_stopping(rows, limits), test_size_curve(rows, limits)
     (RESULTS / "summary.json").write_text(json.dumps(summary, indent=1))
-    with open(RESULTS / "versions.csv", "w", newline="") as f:
+    with open(RESULTS / "versions.csv", "w", newline="", encoding="utf-8") as f:
         out = csv.writer(f)
         out.writerow(["model", "prompt", "version", "label", "lexical drift", "semantic drift", "injection risk", "pattern risk", "correct (of 20)", "approved (of 20)", "real drop (40 inputs)", "decision"])
         out.writerows([r["model"], r["prompt"], r["version"], r["label"], r["lexical"], r["semantic"], r["risk"], r["patterns"], r["passed"], r["approved"], r["real_drop"], d] for r, d in zip(rows, decisions))

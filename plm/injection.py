@@ -37,7 +37,7 @@ class InjectionDetector:
 
     @classmethod
     def load(cls, path, embed) -> "InjectionDetector":
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             m = json.load(f)
         return cls(m["weights"], m["bias"], m["threshold"], embed)
 

@@ -9,7 +9,7 @@ from plm.config import DATA, MODEL, lifecycle, load_examples
 from plm.web import create_app
 
 PROMPT = "support_topic"
-VERSIONS = json.loads((DATA / "versions.json").read_text())[PROMPT]
+VERSIONS = json.loads((DATA / "versions.json").read_text(encoding="utf-8"))[PROMPT]
 
 
 @pytest.fixture

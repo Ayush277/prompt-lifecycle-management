@@ -63,7 +63,7 @@ def main() -> int:
         for e in store.events(args.prompt):
             print(f"{e['seq']:<4} {e['at']}  {e['actor']:<8} {e['action']:<12} v{e['number']:<3} {e['hash'][:12]}  {e['detail'].get('reason') or e['detail'].get('decision') or ''}")
     elif args.command == "submit":
-        r = life.submit(args.prompt, args.file.read_text().strip(), args.author)
+        r = life.submit(args.prompt, args.file.read_text(encoding="utf-8").strip(), args.author)
         print(f"v{r['number']}  {r['decision']}: {r['reason']}")
         if r["fidelity"]:
             print("\n" + as_text(measure(r["fidelity"]["rows"], store.tests(args.prompt))))

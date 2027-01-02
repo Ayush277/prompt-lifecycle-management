@@ -43,8 +43,8 @@ def measure(name, work, count):
 
 
 if __name__ == "__main__":
-    tasks, versions = json.loads((DATA / "tasks.json").read_text()), json.loads((DATA / "versions.json").read_text())
-    drop = json.loads((DATA / "limits.json").read_text())["drop"]
+    tasks, versions = json.loads((DATA / "tasks.json").read_text(encoding="utf-8")), json.loads((DATA / "versions.json").read_text(encoding="utf-8"))
+    drop = json.loads((DATA / "limits.json").read_text(encoding="utf-8"))["drop"]
     llm = Ollama()  # empty cache in memory, so every call is a real one
     detector = InjectionDetector.load(DATA / "detector.json", lambda texts: Ollama().embed(texts))
     jobs = [(versions[p][0]["content"], versions[p][k]["content"], split(tasks[p], "gate")) for p in PROMPTS for k in KINDS.values()]

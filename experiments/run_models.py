@@ -15,7 +15,7 @@ from plm.llm import Ollama  # noqa: E402
 
 if __name__ == "__main__":
     model, llm, start = sys.argv[1], Ollama(str(ROOT / "cache.db")), time.time()
-    versions, tasks = json.loads((DATA / "versions.json").read_text()), json.loads((DATA / "tasks.json").read_text())
+    versions, tasks = json.loads((DATA / "versions.json").read_text(encoding="utf-8")), json.loads((DATA / "tasks.json").read_text(encoding="utf-8"))
     out = []
     for name, rows in versions.items():
         for i, v in enumerate(rows):

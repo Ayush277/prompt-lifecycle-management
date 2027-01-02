@@ -159,12 +159,12 @@ def task_instructions() -> dict:
 if __name__ == "__main__":
     DATA.mkdir(exist_ok=True)
     target = DATA / "tasks.json"
-    tasks = json.loads(target.read_text()) if target.exists() else synthetic()
+    tasks = json.loads(target.read_text(encoding="utf-8")) if target.exists() else synthetic()
     for name in TASKS:
         if name not in tasks:
             tasks.update([sample_task(name)])
-            target.write_text(json.dumps(tasks, indent=1, ensure_ascii=False))
+            target.write_text(json.dumps(tasks, indent=1, ensure_ascii=False), encoding="utf-8")
             print(name, len(tasks[name]["cases"]), flush=True)
     injections = injection_sets()
-    (DATA / "injection.json").write_text(json.dumps(injections, indent=1, ensure_ascii=False))
+    (DATA / "injection.json").write_text(json.dumps(injections, indent=1, ensure_ascii=False), encoding="utf-8")
     print({k: len(v) for k, v in injections.items()})

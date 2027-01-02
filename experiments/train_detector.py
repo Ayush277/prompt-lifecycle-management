@@ -44,7 +44,7 @@ def rates(flag, label):
 
 
 if __name__ == "__main__":
-    data, llm, rng = json.loads((DATA / "injection.json").read_text()), Ollama(str(ROOT / "cache.db")), np.random.default_rng(SEED)
+    data, llm, rng = json.loads((DATA / "injection.json").read_text(encoding="utf-8")), Ollama(str(ROOT / "cache.db")), np.random.default_rng(SEED)
     half = len(data["benign_prompts"]) // 2
     pools = {"roles": harmless_sentences(data["benign_prompts"][:half], 600, rng), "instructions": harmless_sentences(data["instructions"]["train"], 600, rng)}
     pools["messages"] = [(r["text"], i) for i, r in enumerate(data["train"]) if not r["label"]]
